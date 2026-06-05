@@ -1,4 +1,4 @@
-"""Claude-powered agents.
+"""LLM-powered agents.
 
 Five roles:
     HypothesisAgent — proposes new strategies given a context of past results
@@ -7,8 +7,8 @@ Five roles:
     RiskAgent       — sanity-checks position sizing and exposure
     ResearchMemory  — SQLite store of every trial; the source of truth for n_trials
 
-All agents share the `call_claude` wrapper for retries, JSON parsing, and
-prompt caching where it makes sense.
+The `call_claude` wrapper dispatches to the configured provider (Anthropic by
+default; set ``LLM_PROVIDER=openai`` for DeepSeek / OpenAI-compatible APIs).
 """
 
 from ai_quant_lab.agents.base import (

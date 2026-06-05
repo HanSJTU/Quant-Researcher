@@ -60,8 +60,38 @@ class Settings(BaseModel):
         default_factory=lambda: Path(_read_env("AI_QUANT_LAB_MEMORY_DB", "./memory.db")),
     )
 
+    # ── Multi-provider LLM settings ──────────────────────────────────────
+    llm_provider: str = Field(
+        default_factory=lambda: _read_env("LLM_PROVIDER", "anthropic"),
+        description="LLM provider: 'anthropic' (Claude) or 'openai' (DeepSeek, OpenAI, etc.)",
+    )
+    llm_api_key: str | None = Field(
+        default_factory=lambda: os.environ.get("LLM_API_KEY"),
+        description=(
+            "API key for OpenAI-compatible providers (DeepSeek, OpenAI, etc.). "
+            "When provider='anthropic', ANTHROPIC_API_KEY is used instead."
+        ),
+    )
+    llm_base_url: str | None = Field(
+        default_factory=lambda: os.environ.get("LLM_BASE_URL"),
+        description=(
+            "Base URL for OpenAI-compatible providers. "
+            "E.g. https://api.deepseek.com for DeepSeek, "
+            "https://api.openai.com/v1 for OpenAI."
+        ),
+    )
+
     def require_api_key(self) -> str:
-        """Used by agent modules. Raises with a helpful message if the key is missing."""
+        """Return the appropriate API key for the configured provider."""
+        if self.llm_provider == "openai":
+            if not self.llm_api_key:
+                raise RuntimeError(
+                    "LLM_API_KEY is not set. "
+                    "Set LLM_API_KEY=sk-... and LLM_BASE_URL=https://api.deepseek.com "
+                    "to use an OpenAI-compatible provider."
+                )
+            return self.llm_api_key
+        # Default: Anthropic
         if not self.anthropic_api_key:
             raise RuntimeError(
                 "ANTHROPIC_API_KEY is not set. "
